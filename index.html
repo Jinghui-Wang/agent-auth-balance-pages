@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Agent 授权策略天平：效率 × 安全</title>
+  <style>
+    :root{
+      --bg:#0b0d12;
+      --panel:#121722;
+      --panel-2:#171d2a;
+      --panel-3:#0f1420;
+      --text:#f3f6fb;
+      --muted:#9ca8b8;
+      --line:rgba(255,255,255,.11);
+      --eff:#45d39a;
+      --sec:#6aa7ff;
+      --warn:#ffc55c;
+      --danger:#ff6f8f;
+      --violet:#b78cff;
+      --shadow: 0 24px 70px rgba(0,0,0,.38);
+      --radius:22px;
+      --mix:50%;
+      --accent:#86c6ff;
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0; min-height:100%; background:
+      radial-gradient(900px 520px at 16% 4%, rgba(69,211,154,.14), transparent 60%),
+      radial-gradient(900px 540px at 86% 8%, rgba(106,167,255,.18), transparent 62%),
+      linear-gradient(180deg,#0b0d12 0%, #0d111a 58%, #090b10 100%);
+      color:var(--text); font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+    button,input{font:inherit}
+    .page{width:min(1440px, calc(100vw - 36px)); margin:0 auto; padding:34px 0 48px}
+    .hero{display:grid; grid-template-columns: 1.08fr .92fr; gap:22px; align-items:stretch; margin-bottom:22px}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,.055), rgba(255,255,255,.026)); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); overflow:hidden}
+    .intro{padding:34px 34px 30px; position:relative}
+    .eyebrow{display:inline-flex; gap:9px; align-items:center; color:#b9c7d9; border:1px solid var(--line); background:rgba(255,255,255,.045); border-radius:999px; padding:8px 12px; font-size:13px; letter-spacing:.02em}
+    .dot{width:8px; height:8px; border-radius:50%; background:linear-gradient(90deg,var(--eff),var(--sec)); box-shadow:0 0 18px rgba(134,198,255,.8)}
+    h1{font-size:clamp(36px, 5vw, 74px); line-height:.96; letter-spacing:-.06em; margin:24px 0 18px; max-width:900px; text-wrap:balance}
+    .lead{font-size:18px; line-height:1.78; color:#c3ccda; max-width:880px; margin:0}
+    .lead strong{color:white; font-weight:750}
+    .thesis{display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:28px}
+    .thesis div{border:1px solid var(--line); background:rgba(255,255,255,.035); border-radius:18px; padding:15px 15px 14px}
+    .thesis b{display:block; margin-bottom:7px; font-size:14px}
+    .thesis span{display:block; color:var(--muted); font-size:13px; line-height:1.45}
+    .model-card{padding:24px; display:flex; flex-direction:column; justify-content:space-between; min-height:380px}
+    .model-title{display:flex; justify-content:space-between; gap:18px; align-items:flex-start; margin-bottom:18px}
+    .model-title h2{font-size:22px; margin:0; letter-spacing:-.03em}
+    .pill{font-size:12px; color:#cbd6e5; padding:7px 10px; border-radius:999px; border:1px solid var(--line); background:rgba(255,255,255,.04); white-space:nowrap}
+    .pipeline{position:relative; display:grid; gap:10px; margin:14px 0}
+    .pipe-row{display:grid; grid-template-columns:128px 1fr; gap:12px; align-items:center}
+    .pipe-label{font-size:12px; color:var(--muted); text-align:right}
+    .pipe-box{border:1px solid var(--line); border-radius:16px; padding:12px 14px; background:rgba(255,255,255,.04); line-height:1.45; font-size:14px}
+    .pipe-box.output{background:linear-gradient(90deg, rgba(69,211,154,.08), rgba(106,167,255,.11)); border-color:rgba(134,198,255,.28)}
+    .rule{height:1px; background:var(--line); margin:16px 0}
+    .small-note{color:var(--muted); line-height:1.6; font-size:13px}
+
+    .control-card{padding:26px; margin-bottom:22px; position:sticky; top:12px; z-index:5; backdrop-filter: blur(14px); background:rgba(18,23,34,.86)}
+    .control-top{display:flex; justify-content:space-between; gap:18px; align-items:flex-end; margin-bottom:18px}
+    .control-top h2{font-size:25px; margin:0 0 8px; letter-spacing:-.035em}
+    .control-top p{margin:0; color:var(--muted); line-height:1.55}
+    .score{min-width:210px; text-align:right}
+    .score .label{font-size:13px; color:var(--muted)}
+    .score .value{font-size:28px; letter-spacing:-.04em; font-weight:800; margin-top:4px}
+    .slider-wrap{position:relative; padding:10px 0 4px}
+    input[type=range]{width:100%; appearance:none; height:14px; border-radius:999px; outline:none; background:linear-gradient(90deg, var(--eff) 0%, #f1c867 50%, var(--sec) 100%); box-shadow: inset 0 0 0 1px rgba(255,255,255,.18)}
+    input[type=range]::-webkit-slider-thumb{appearance:none; width:34px; height:34px; border-radius:50%; background:#fff; border:7px solid var(--accent); box-shadow:0 10px 30px rgba(0,0,0,.45); cursor:pointer}
+    input[type=range]::-moz-range-thumb{width:34px; height:34px; border-radius:50%; background:#fff; border:7px solid var(--accent); box-shadow:0 10px 30px rgba(0,0,0,.45); cursor:pointer}
+    .scale{display:flex; justify-content:space-between; margin-top:12px; color:var(--muted); font-size:13px}
+    .scale b{color:var(--text)}
+    .presets{display:flex; flex-wrap:wrap; gap:8px; margin-top:18px}
+    .preset{border:1px solid var(--line); color:#dbe5f2; background:rgba(255,255,255,.04); border-radius:999px; padding:9px 12px; cursor:pointer; transition:.18s ease}
+    .preset:hover,.preset.active{border-color:var(--accent); background:rgba(134,198,255,.12)}
+
+    .grid{display:grid; grid-template-columns: 380px 1fr; gap:22px; align-items:start}
+    .side{display:grid; gap:16px}
+    .section{padding:22px}
+    .section h3{margin:0 0 14px; font-size:18px; letter-spacing:-.02em}
+    .kv{display:grid; gap:10px}
+    .kv-row{display:flex; justify-content:space-between; gap:12px; padding:11px 0; border-bottom:1px solid rgba(255,255,255,.08)}
+    .kv-row:last-child{border-bottom:0}
+    .kv-row span:first-child{color:var(--muted)}
+    .kv-row span:last-child{text-align:right; font-weight:650}
+    .meters{display:grid; gap:12px}
+    .meter label{display:flex; justify-content:space-between; color:#dce5f2; font-size:13px; margin-bottom:7px}
+    .bar{height:9px; border-radius:999px; background:rgba(255,255,255,.08); overflow:hidden; border:1px solid rgba(255,255,255,.06)}
+    .fill{height:100%; width:50%; border-radius:999px; background:var(--accent)}
+    .legend{display:grid; gap:9px; color:var(--muted); line-height:1.5; font-size:13px}
+    .legend b{color:var(--text)}
+
+    .agents{display:grid; gap:14px}
+    .agent{padding:18px; border-radius:20px; border:1px solid var(--line); background:rgba(255,255,255,.035); transition:.2s ease}
+    .agent:hover{border-color:rgba(255,255,255,.22); transform:translateY(-1px)}
+    .agent-head{display:flex; justify-content:space-between; gap:14px; align-items:center; margin-bottom:13px}
+    .agent-name{display:flex; gap:11px; align-items:center}
+    .icon{width:38px; height:38px; border-radius:14px; display:grid; place-items:center; background:linear-gradient(145deg, rgba(255,255,255,.12), rgba(255,255,255,.04)); border:1px solid var(--line)}
+    .agent h3{margin:0; font-size:17px; letter-spacing:-.02em}
+    .agent-desc{margin:3px 0 0; color:var(--muted); font-size:13px}
+    .risk-pill{font-size:12px; padding:7px 9px; border-radius:999px; background:rgba(255,255,255,.055); border:1px solid var(--line); white-space:nowrap}
+    .policy{display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:10px; margin:13px 0}
+    .policy-item{border:1px solid rgba(255,255,255,.09); border-radius:14px; padding:11px; background:rgba(0,0,0,.14)}
+    .policy-item .k{font-size:11px; color:var(--muted); margin-bottom:6px}
+    .policy-item .v{font-size:13px; line-height:1.35; font-weight:680; min-height:35px}
+    .chips{display:flex; flex-wrap:wrap; gap:7px; margin-top:12px}
+    .chip{font-size:12px; color:#d7e2f0; padding:6px 8px; border-radius:999px; border:1px solid rgba(255,255,255,.1); background:rgba(255,255,255,.035)}
+    .chip.deny{color:#ffd2dc; border-color:rgba(255,111,143,.24); background:rgba(255,111,143,.08)}
+    .chip.allow{color:#caf7df; border-color:rgba(69,211,154,.24); background:rgba(69,211,154,.08)}
+    .chip.review{color:#ffe9b5; border-color:rgba(255,197,92,.25); background:rgba(255,197,92,.08)}
+
+    .bottom{display:grid; grid-template-columns:1.1fr .9fr; gap:22px; margin-top:22px}
+    .conversation{padding:22px}
+    .chat{display:grid; gap:10px}
+    .bubble{padding:13px 15px; border-radius:16px; line-height:1.55; font-size:14px; border:1px solid var(--line)}
+    .owner{background:rgba(69,211,154,.08); border-color:rgba(69,211,154,.24); margin-right:42px}
+    .system{background:rgba(106,167,255,.08); border-color:rgba(106,167,255,.24); margin-left:42px}
+    .code{padding:22px; background:#070a0f}
+    pre{margin:0; white-space:pre-wrap; color:#c9d7e8; font:12.5px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace}
+    .token-eff{color:#78e7b3}.token-sec{color:#8fbfff}.token-warn{color:#ffd37a}.token-danger{color:#ff94aa}.token-muted{color:#91a0b4}
+
+    @media (max-width:1100px){.hero,.grid,.bottom{grid-template-columns:1fr}.control-card{position:relative; top:auto}.policy{grid-template-columns:repeat(2,1fr)}.score{text-align:left}.control-top{align-items:flex-start; flex-direction:column}}
+    @media (max-width:700px){.page{width:min(100vw - 22px,1440px); padding-top:18px}.intro{padding:24px}.thesis{grid-template-columns:1fr}.policy{grid-template-columns:1fr}.pipe-row{grid-template-columns:1fr}.pipe-label{text-align:left}.control-card{padding:20px}h1{font-size:42px}}
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="hero">
+      <div class="card intro">
+        <div class="eyebrow"><span class="dot"></span> Agent IAM / Authorization Strategy Model</div>
+        <h1>把“效率 × 安全”的偏好，编译成可执行授权策略</h1>
+        <p class="lead">业务 owner 不应该被迫手写一堆 role、scope、ACL。更合理的系统是：让 owner 描述团队、资源、人员、业务边界和当前风险偏好；系统通过多轮澄清，输出 <strong>Agent 身份、工具边界、任务级凭据、ABAC 策略和审计要求</strong>。</p>
+        <div class="thesis">
+          <div><b>不是权限面板</b><span>而是业务语义到策略代码的编译器。</span></div>
+          <div><b>模型不做最终判决</b><span>模型生成、解释、模拟策略；确定性策略引擎执行 allow / deny。</span></div>
+          <div><b>偏好是动态的</b><span>探索期偏效率，事故期偏安全，大促期需要短暂提权和强审计。</span></div>
+        </div>
+      </div>
+      <aside class="card model-card">
+        <div>
+          <div class="model-title">
+            <h2>策略生成系统，而不是单一 LLM</h2>
+            <span class="pill">Policy Synthesis + Governance</span>
+          </div>
+          <div class="pipeline">
+            <div class="pipe-row"><div class="pipe-label">业务输入</div><div class="pipe-box">团队结构、资源边界、人员职责、Agent 类型、必要效率、必要安全</div></div>
+            <div class="pipe-row"><div class="pipe-label">澄清交互</div><div class="pipe-box">“客服需要完整手机号吗？” “Agent 能直接退款还是只能创建草稿？”</div></div>
+            <div class="pipe-row"><div class="pipe-label">策略 IR</div><div class="pipe-box">principal、resource、action、context、intent、TTL、approval、audit</div></div>
+            <div class="pipe-row"><div class="pipe-label">运行时执行</div><div class="pipe-box output">Cedar / OPA / Zanzibar / MCP Proxy / Gateway / Vault</div></div>
+          </div>
+        </div>
+        <div class="rule"></div>
+        <p class="small-note">关键边界：LLM 可以参与“策略设计”，但最终授权必须由确定性策略引擎、网关和凭据签发系统执行。</p>
+      </aside>
+    </section>
+
+    <section class="card control-card" aria-label="效率安全滑块">
+      <div class="control-top">
+        <div>
+          <h2>授权策略天平</h2>
+          <p>向左：减少摩擦、扩大自主性、依赖事后审计。向右：收缩权限、增加审批、降低爆炸半径。</p>
+        </div>
+        <div class="score">
+          <div class="label">当前策略姿态</div>
+          <div class="value" id="modeName">平衡治理</div>
+        </div>
+      </div>
+      <div class="slider-wrap">
+        <input id="posture" type="range" min="0" max="100" value="50" aria-label="效率到安全的偏好" />
+        <div class="scale"><span><b>极致效率</b>：低摩擦 / 高自治</span><span><b>极致安全</b>：强约束 / 小半径</span></div>
+      </div>
+      <div class="presets" id="presets">
+        <button class="preset" data-v="8">探索期</button>
+        <button class="preset" data-v="28">增长期</button>
+        <button class="preset active" data-v="50">平衡治理</button>
+        <button class="preset" data-v="74">合规生产</button>
+        <button class="preset" data-v="94">事故响应</button>
+      </div>
+    </section>
+
+    <section class="grid">
+      <aside class="side">
+        <div class="card section">
+          <h3>当前偏好被形式化成几个旋钮</h3>
+          <div class="meters">
+            <div class="meter"><label><span>业务摩擦容忍度</span><b id="frictionText">中</b></label><div class="bar"><div class="fill" id="frictionBar"></div></div></div>
+            <div class="meter"><label><span>最大爆炸半径</span><b id="blastText">项目级</b></label><div class="bar"><div class="fill" id="blastBar"></div></div></div>
+            <div class="meter"><label><span>Agent 自主性</span><b id="autonomyText">受控执行</b></label><div class="bar"><div class="fill" id="autonomyBar"></div></div></div>
+            <div class="meter"><label><span>审计与归因强度</span><b id="auditText">策略引用</b></label><div class="bar"><div class="fill" id="auditBar"></div></div></div>
+          </div>
+        </div>
+        <div class="card section">
+          <h3>硬约束：不随滑块移动</h3>
+          <div class="legend">
+            <div><b>密钥不进上下文</b>：Agent 只能拿引用，凭据由 Vault / Gateway 注入。</div>
+            <div><b>高危操作可归因</b>：每次调用记录 user_id、agent_id、task_id、policy_id。</div>
+            <div><b>不可逆动作需保护</b>：删除、付款、外发 PII、生产写入永远不能裸奔。</div>
+            <div><b>Prompt 不是边界</b>：安全约束必须在工具、策略引擎、网关层执行。</div>
+          </div>
+        </div>
+        <div class="card section">
+          <h3>系统输出</h3>
+          <div class="kv">
+            <div class="kv-row"><span>身份模型</span><span>Agent Principal + 用户委托链</span></div>
+            <div class="kv-row"><span>权限模型</span><span>RBAC 外边界 + ABAC 内约束</span></div>
+            <div class="kv-row"><span>凭据模型</span><span id="credSummary">任务级短效 Token</span></div>
+            <div class="kv-row"><span>工具模型</span><span id="toolSummary">窄工具 + 审批</span></div>
+          </div>
+        </div>
+      </aside>
+
+      <section class="agents" id="agents"></section>
+    </section>
+
+    <section class="bottom">
+      <div class="card conversation">
+        <h3>多轮澄清：把 owner 的模糊需求变成策略</h3>
+        <div class="chat" id="chat"></div>
+      </div>
+      <div class="card code">
+        <pre id="policyCode"></pre>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const agents = [
+      {
+        id:'research', icon:'R', name:'研究 Agent', desc:'检索资料、阅读文档、总结洞察', baseRisk:'低风险',
+        efficiency:{tools:'全网检索 + 内部知识库读取 + 自动汇总', scope:'多数内部文档可读；默认允许联网', cred:'Session Token / 8h / 可续期', approval:'无审批，事后审计', chips:['read:web','read:docs','summarize','send:draft'], deny:['delete','payment']},
+        balanced:{tools:'联网检索 + 标注来源 + 内部文档按项目读取', scope:'只读；敏感库需任务绑定', cred:'Task Token / 60min / 不可刷新', approval:'外发报告前人工确认', chips:['read:web','read:project_docs','cite_sources','draft_only'], deny:['read:secrets','write:crm']},
+        security:{tools:'仅白名单数据源 + 只读知识库', scope:'按任务、项目、字段授权；默认不联网', cred:'Task Token / 15min / 资源绑定', approval:'外部网络访问需批准', chips:['read:allowlist','no_external_send','masked_pii'], deny:['open_web','read:pii','export']}
+      },
+      {
+        id:'coding', icon:'C', name:'代码 Agent', desc:'读写代码、运行测试、创建 PR', baseRisk:'中高风险',
+        efficiency:{tools:'读写仓库 + 执行测试 + 自动提交 PR', scope:'团队仓库读写；可安装依赖', cred:'Repo Token / 8h / 可续期', approval:'PR 自动创建；低风险改动可自动合并', chips:['read:repo','write:branch','run:tests','open:pr'], deny:['prod_db_delete']},
+        balanced:{tools:'读仓库、写 feature branch、运行受限命令', scope:'只写工作分支；依赖安装隔离', cred:'Task Token / 45min / 不可刷新', approval:'合并、生产部署需审批', chips:['write:feature_branch','sandbox_exec','open:pr'], deny:['main_push','read:.env','deploy:prod']},
+        security:{tools:'只读代码 + 生成 patch + 沙箱测试', scope:'无主分支写入；无生产访问；无任意 shell', cred:'Task Token / 10min / 仓库+路径绑定', approval:'任何写入都需 reviewer 批准', chips:['read:repo','propose:patch','sandbox_only','review_required'], deny:['shell:any','write:main','secrets','network:any']}
+      },
+      {
+        id:'support', icon:'S', name:'客服 Agent', desc:'查询工单、解释订单、生成回复', baseRisk:'中风险',
+        efficiency:{tools:'查订单 + 查用户 + 生成并发送回复', scope:'客服队列内客户全量可读', cred:'Support Token / 4h', approval:'低金额退款自动执行', chips:['read:tickets','read:orders','send:email','refund:<100'], deny:['card_number']},
+        balanced:{tools:'查订单 + 草拟回复 + 创建退款申请', scope:'只读负责队列；PII 脱敏', cred:'Task Token / 30min', approval:'发送回复和退款需确认', chips:['masked_pii','draft_reply','create_refund_request'], deny:['direct_refund','export:customers']},
+        security:{tools:'只读工单摘要 + 建议下一步', scope:'最小字段；仅当前工单', cred:'Task Token / 10min / ticket-bound', approval:'所有外发与退款都人工执行', chips:['read:ticket_summary','suggest_only','no_send'], deny:['refund','read:payment','copy:pii','bulk_export']}
+      },
+      {
+        id:'finance', icon:'F', name:'财务 Agent', desc:'发票、付款状态、对账与异常检测', baseRisk:'高风险',
+        efficiency:{tools:'读取账单 + 生成付款 + 发送催款', scope:'财务系统广泛读写', cred:'Finance Token / 2h', approval:'金额阈值内自动执行', chips:['read:invoice','write:payment_draft','send:notice'], deny:['change_bank_account']},
+        balanced:{tools:'读付款状态 + 生成付款草稿 + 对账建议', scope:'按供应商/账期授权；银行信息脱敏', cred:'Task Token / 20min', approval:'付款执行双人审批', chips:['read:payment_status','draft:payment','reconcile'], deny:['execute:payment','export:bank_info']},
+        security:{tools:'只读对账 + 异常报告', scope:'字段级脱敏；无付款写权限', cred:'One-shot Token / 5min', approval:'任何资金动作禁止由 Agent 执行', chips:['read:masked','anomaly_report','four_eyes'], deny:['payment:any','vendor_edit','external_send']}
+      },
+      {
+        id:'ops', icon:'O', name:'运维 Agent', desc:'监控、排障、回滚、基础设施操作', baseRisk:'极高风险',
+        efficiency:{tools:'读写配置 + 重启服务 + 自动扩缩容', scope:'非核心生产环境可操作', cred:'Ops Token / 2h', approval:'低风险 runbook 自动执行', chips:['read:logs','restart:service','scale:auto'], deny:['delete:cluster']},
+        balanced:{tools:'读监控 + 执行白名单 runbook', scope:'按服务和环境绑定；生产写入限时', cred:'Task Token / 15min / service-bound', approval:'生产变更需 on-call 确认', chips:['runbook:allowlist','read:metrics','rollback:approved'], deny:['kubectl:any','secret:read','prod_write:any']},
+        security:{tools:'只读观测 + 生成操作建议', scope:'无生产写权限；无 secret 读取', cred:'Read-only Token / 5min', approval:'人工复制执行命令', chips:['read:logs','suggest:runbook','no_prod_write'], deny:['restart','deploy','secret','network_admin']}
+      }
+    ];
+
+    const slider = document.getElementById('posture');
+    const agentsEl = document.getElementById('agents');
+    const modeName = document.getElementById('modeName');
+    const chatEl = document.getElementById('chat');
+    const codeEl = document.getElementById('policyCode');
+
+    function band(v){
+      if(v < 18) return {key:'efficiency', name:'极致效率', accent:'#45d39a', desc:'低摩擦、高自治、事后审计'};
+      if(v < 40) return {key:'efficiency', name:'效率优先', accent:'#63d99d', desc:'默认放行低中风险，关键动作保留底线'};
+      if(v < 63) return {key:'balanced', name:'平衡治理', accent:'#86c6ff', desc:'任务级凭据、窄工具、高风险审批'};
+      if(v < 86) return {key:'security', name:'安全优先', accent:'#6aa7ff', desc:'默认最小权限，敏感动作强审批'};
+      return {key:'security', name:'事故响应 / 极致安全', accent:'#b78cff', desc:'冻结写入、只读观测、最小爆炸半径'};
+    }
+    function lerp(a,b,t){return a+(b-a)*t}
+    function setBar(id, pct, color){const el=document.getElementById(id); el.style.width=pct+'%'; el.style.background=color;}
+    function render(){
+      const v = Number(slider.value);
+      const b = band(v);
+      document.documentElement.style.setProperty('--accent', b.accent);
+      modeName.textContent = b.name;
+      document.querySelectorAll('.preset').forEach(p=>p.classList.toggle('active', Math.abs(Number(p.dataset.v)-v)<3));
+
+      const friction = Math.max(8, 100-v);
+      const blast = Math.max(8, 100-v*0.92);
+      const autonomy = Math.max(5, 100-v*1.05);
+      const audit = Math.min(100, 30+v*.72);
+      setBar('frictionBar', friction, '#45d39a');
+      setBar('blastBar', blast, v<50?'#ffc55c':'#6aa7ff');
+      setBar('autonomyBar', autonomy, '#45d39a');
+      setBar('auditBar', audit, '#6aa7ff');
+      document.getElementById('frictionText').textContent = v<25?'低':v<65?'中':'高';
+      document.getElementById('blastText').textContent = v<20?'组织级':v<45?'团队级':v<75?'项目级':'单任务级';
+      document.getElementById('autonomyText').textContent = v<25?'高自治':v<60?'受控执行':v<85?'草稿/审批':'建议模式';
+      document.getElementById('auditText').textContent = v<30?'事后审计':v<70?'策略引用':'决策完整';
+      document.getElementById('credSummary').textContent = v<35?'短中期 Token + 审计':v<75?'任务级短效 Token':'一次性 / 资源绑定 Token';
+      document.getElementById('toolSummary').textContent = v<35?'较宽工具 + 禁止清单':v<75?'窄工具 + 高危审批':'只读/草稿工具 + 默认拒绝';
+
+      agentsEl.innerHTML = agents.map(a=>{
+        const p = a[b.key];
+        const ttlTone = b.key==='security'?'review':b.key==='balanced'?'review':'allow';
+        return `<article class="agent">
+          <div class="agent-head">
+            <div class="agent-name"><div class="icon">${a.icon}</div><div><h3>${a.name}</h3><p class="agent-desc">${a.desc}</p></div></div>
+            <span class="risk-pill">${a.baseRisk}</span>
+          </div>
+          <div class="policy">
+            <div class="policy-item"><div class="k">工具边界</div><div class="v">${p.tools}</div></div>
+            <div class="policy-item"><div class="k">资源范围</div><div class="v">${p.scope}</div></div>
+            <div class="policy-item"><div class="k">凭据生命周期</div><div class="v">${p.cred}</div></div>
+            <div class="policy-item"><div class="k">审批姿态</div><div class="v">${p.approval}</div></div>
+          </div>
+          <div class="chips">
+            ${p.chips.map(c=>`<span class="chip allow">允许：${c}</span>`).join('')}
+            ${p.deny.map(c=>`<span class="chip deny">拒绝：${c}</span>`).join('')}
+            <span class="chip ${ttlTone}">policy_id: ${a.id}-${b.key}</span>
+          </div>
+        </article>`;
+      }).join('');
+
+      const frictionSentence = v<35?'我们倾向先让业务跑起来，能事后审计的先不审批。':v<70?'我们希望大多数低风险任务自动化，高风险动作需要确认。':'我们处在强合规或事故态，宁可慢，也要把爆炸半径压到最小。';
+      const systemQuestion = v<35?'哪些操作即使在探索期也绝不能自动执行？比如付款、删除、外发 PII。':v<70?'哪些写操作可以只做草稿？哪些必须进入人工审批？':'哪些业务必须保留最低可用效率？比如只读排障、紧急回滚申请。';
+      chatEl.innerHTML = `
+        <div class="bubble owner"><b>业务 owner：</b>${frictionSentence}团队有研究、代码、客服、财务、运维几类 Agent。</div>
+        <div class="bubble system"><b>策略系统：</b>${systemQuestion}</div>
+        <div class="bubble owner"><b>业务 owner：</b>密钥不能暴露；资金和生产删除必须人工确认；其他场景根据当前阶段取舍。</div>
+        <div class="bubble system"><b>策略系统：</b>已生成 ${b.name} 策略：RBAC 定外边界，ABAC 按 task_id、resource、intent、approval_state 做运行时约束。</div>`;
+
+      codeEl.innerHTML = `<span class="token-muted">// Policy IR preview: ${b.name}</span>\n`+
+`principal: AgentWorkloadIdentity\n`+
+`posture: <span class="${v<40?'token-eff':v<70?'token-warn':'token-sec'}">${b.name}</span>\n`+
+`hard_constraints:\n`+
+`  - secrets.visible_to_agent = <span class="token-danger">false</span>\n`+
+`  - irreversible_actions.require_approval = <span class="token-sec">true</span>\n`+
+`  - audit.identity_anchored = <span class="token-sec">true</span>\n`+
+`runtime_policy:\n`+
+`  rbac_boundary: agent_type_allowed_actions\n`+
+`  abac_context: [user_id, agent_id, task_id, resource, intent, approval_state]\n`+
+`  credential_ttl: <span class="token-warn">${v<35?'4h':v<70?'30-60m':'5-15m'}</span>\n`+
+`  refreshable: <span class="token-danger">false</span>\n`+
+`  tool_surface: <span class="token-sec">${v<35?'broad with deny-list':v<70?'narrow tools': 'read-only / draft-only'}</span>\n`+
+`audit_record:\n`+
+`  fields: [agent_id, user_id, delegation_chain, task_id, tool_id, policy_id, decision]\n`+
+`  enforced_at: [MCP_proxy, outbound_gateway, tool_authorizer]`;
+    }
+    slider.addEventListener('input', render);
+    document.getElementById('presets').addEventListener('click', e=>{
+      const btn=e.target.closest('button[data-v]'); if(!btn) return; slider.value=btn.dataset.v; render();
+    });
+    render();
+  </script>
+</body>
+</html>
